@@ -3,7 +3,7 @@
 
 const path = require('path');
 const { spawn } = require('child_process');
-const { generate, entropyBits } = require('../public/generator');
+const { generate, entropyBits, generatePassphrase, passphraseEntropyBits } = require('../public/generator');
 const pkg = require('../package.json');
 
 const HELP = `passgen - local password generator
@@ -12,14 +12,23 @@ Usage:
   passgen                  Open the password generator page in your browser
   passgen [options]        Print password(s) in the terminal
 
-Options:
+Random password options:
   -l, --length <n>         Password length (4-256, default 16)
-  -n, --count <n>          Number of passwords to print (default 1)
       --no-upper           Exclude uppercase letters
       --no-lower           Exclude lowercase letters
       --no-digits          Exclude digits
       --no-symbols         Exclude symbols
   -x, --exclude-ambiguous  Exclude look-alike characters (I l 1 O 0 o)
+
+Memorable password options:
+  -m, --memorable          Generate a passphrase of random words instead
+  -w, --words <n>          Number of words (3-12, default 5)
+  -s, --separator <char>   Character between words (default "-", "" for none)
+      --no-capitalize      Keep words lowercase
+      --no-number          Do not add a digit
+
+Other options:
+  -n, --count <n>          Number of passwords to print (default 1)
   -c, --copy               Copy the (first) password to the clipboard (macOS)
   -o, --open               Open the browser page (default when no options given)
   -v, --version            Show version
@@ -33,6 +42,7 @@ function fail(msg) {
 
 function parseArgs(argv) {
   const opts = { length: 16, count: 1 };
+  const phrase = {};
   const flags = {};
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -49,6 +59,11 @@ function parseArgs(argv) {
       case '--no-digits': opts.digits = false; break;
       case '--no-symbols': opts.symbols = false; break;
       case '-x': case '--exclude-ambiguous': opts.excludeAmbiguous = true; break;
+      case '-m': case '--memorable': flags.memorable = true; break;
+      case '-w': case '--words': phrase.words = Number(next()); flags.memorable = true; break;
+      case '-s': case '--separator': phrase.separator = next(); flags.memorable = true; break;
+      case '--no-capitalize': phrase.capitalize = false; flags.memorable = true; break;
+      case '--no-number': phrase.number = false; flags.memorable = true; break;
       case '-c': case '--copy': flags.copy = true; break;
       case '-o': case '--open': flags.open = true; break;
       case '-v': case '--version': flags.version = true; break;
@@ -56,7 +71,7 @@ function parseArgs(argv) {
       default: fail(`unknown option: ${arg}`);
     }
   }
-  return { opts, flags };
+  return { opts, phrase, flags };
 }
 
 function openPage() {
@@ -80,7 +95,7 @@ function copyToClipboard(text) {
 
 function main() {
   const argv = process.argv.slice(2);
-  const { opts, flags } = parseArgs(argv);
+  const { opts, phrase, flags } = parseArgs(argv);
 
   if (flags.help) return console.log(HELP);
   if (flags.version) return console.log(pkg.version);
@@ -91,15 +106,18 @@ function main() {
   }
 
   let passwords;
+  let bits;
   try {
-    passwords = Array.from({ length: opts.count }, () => generate(opts));
+    const make = flags.memorable ? () => generatePassphrase(phrase) : () => generate(opts);
+    passwords = Array.from({ length: opts.count }, make);
+    bits = flags.memorable ? passphraseEntropyBits(phrase) : entropyBits(opts);
   } catch (e) {
     fail(e.message);
   }
 
   console.log(passwords.join('\n'));
   if (process.stderr.isTTY) {
-    console.error(`(~${entropyBits(opts)} bits of entropy each)`);
+    console.error(`(~${bits} bits of entropy each)`);
   }
   if (flags.copy) {
     copyToClipboard(passwords[0]);

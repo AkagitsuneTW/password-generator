@@ -85,7 +85,63 @@
     return pool > 0 ? Math.floor(length * Math.log2(pool)) : 0;
   }
 
-  var api = { generate: generate, entropyBits: entropyBits, CHARSETS: CHARSETS };
+  // ---- Memorable passphrases -------------------------------------------
+
+  var SEPARATORS = ['-', '.', '_', ' ', ''];
+
+  function getWords() {
+    var words = typeof module !== 'undefined' && module.exports
+      ? require('./wordlist.js')
+      : root.PASSPHRASE_WORDS;
+    if (!words || !words.length) throw new Error('Word list is not loaded.');
+    return words;
+  }
+
+  function passphraseOptions(options) {
+    var opts = options || {};
+    var o = {
+      words: opts.words == null ? 5 : Number(opts.words),
+      separator: opts.separator == null ? '-' : String(opts.separator),
+      capitalize: opts.capitalize !== false,
+      number: opts.number !== false,
+    };
+    if (!Number.isInteger(o.words) || o.words < 3 || o.words > 12) {
+      throw new RangeError('Number of words must be an integer between 3 and 12.');
+    }
+    if (o.separator.length > 1) throw new Error('Separator must be a single character.');
+    return o;
+  }
+
+  // Random words joined by a separator, e.g. "Maple-River-Quiet7-Lantern-Orbit".
+  function generatePassphrase(options) {
+    var o = passphraseOptions(options);
+    var list = getWords();
+    var words = [];
+    for (var i = 0; i < o.words; i++) {
+      var w = list[randomInt(list.length)];
+      if (o.capitalize) w = w.charAt(0).toUpperCase() + w.slice(1);
+      words.push(w);
+    }
+    if (o.number) words[randomInt(words.length)] += String(randomInt(10));
+    return words.join(o.separator);
+  }
+
+  // words * log2(list size), plus the random digit and its position.
+  function passphraseEntropyBits(options) {
+    var o = passphraseOptions(options);
+    var bits = o.words * Math.log2(getWords().length);
+    if (o.number) bits += Math.log2(10) + Math.log2(o.words);
+    return Math.floor(bits);
+  }
+
+  var api = {
+    generate: generate,
+    entropyBits: entropyBits,
+    generatePassphrase: generatePassphrase,
+    passphraseEntropyBits: passphraseEntropyBits,
+    CHARSETS: CHARSETS,
+    SEPARATORS: SEPARATORS,
+  };
 
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;

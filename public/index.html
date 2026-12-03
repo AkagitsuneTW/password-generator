@@ -38,6 +38,12 @@
     input[type=range] { flex: 1; }
     #lengthValue { font-variant-numeric: tabular-nums; width: 3ch; text-align: right; }
     .error { color: #ff3b30; font-size: 13px; min-height: 1em; }
+    .modes { display: flex; gap: 4px; padding: 4px; margin: 0 0 16px; border-radius: 12px; background: var(--bg); border: 1px solid var(--border); }
+    .modes button { flex: 1; background: transparent; color: var(--muted); padding: 8px; }
+    .modes button[aria-pressed="true"] { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+    .hint { margin: 0 0 6px; color: var(--muted); font-size: 13px; }
+    select { font: inherit; font-size: 14px; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); }
+    [hidden] { display: none !important; }
   </style>
 </head>
 <body>
@@ -45,21 +51,47 @@
     <h1>Password Generator</h1>
     <p class="sub">Runs entirely on your machine. Nothing is stored or sent.</p>
 
+    <div class="modes" role="group" aria-label="Password type">
+      <button id="modeRandom" aria-pressed="true">Random</button>
+      <button id="modeMemorable" aria-pressed="false">Memorable</button>
+    </div>
+
     <div class="output">
       <input id="password" type="text" readonly aria-label="Generated password">
       <button id="copy" class="secondary">Copy</button>
     </div>
     <div class="strength" id="strength"></div>
 
-    <label>Length
-      <input id="length" type="range" min="4" max="64" value="16">
-      <span id="lengthValue">16</span>
-    </label>
-    <label><input type="checkbox" id="upper" checked> Uppercase (A–Z)</label>
-    <label><input type="checkbox" id="lower" checked> Lowercase (a–z)</label>
-    <label><input type="checkbox" id="digits" checked> Digits (0–9)</label>
-    <label><input type="checkbox" id="symbols" checked> Symbols (!@#$…)</label>
-    <label><input type="checkbox" id="excludeAmbiguous"> Exclude look-alikes (I l 1 O 0 o)</label>
+    <section id="randomOptions">
+      <label>Length
+        <input id="length" type="range" min="4" max="64" value="16">
+        <span id="lengthValue">16</span>
+      </label>
+      <label><input type="checkbox" id="upper" checked> Uppercase (A–Z)</label>
+      <label><input type="checkbox" id="lower" checked> Lowercase (a–z)</label>
+      <label><input type="checkbox" id="digits" checked> Digits (0–9)</label>
+      <label><input type="checkbox" id="symbols" checked> Symbols (!@#$…)</label>
+      <label><input type="checkbox" id="excludeAmbiguous"> Exclude look-alikes (I l 1 O 0 o)</label>
+    </section>
+
+    <section id="memorableOptions" hidden>
+      <p class="hint">Random common words. Easy to remember and type; more words means stronger.</p>
+      <label>Words
+        <input id="words" type="range" min="3" max="10" value="5">
+        <span id="wordsValue">5</span>
+      </label>
+      <label>Separator
+        <select id="separator">
+          <option value="-">Dash ( - )</option>
+          <option value=".">Dot ( . )</option>
+          <option value="_">Underscore ( _ )</option>
+          <option value=" ">Space</option>
+          <option value="">None</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="capitalize" checked> Capitalize words</label>
+      <label><input type="checkbox" id="number" checked> Add a number</label>
+    </section>
 
     <p class="error" id="error"></p>
     <div class="row">
@@ -68,16 +100,36 @@
     </div>
   </main>
 
+  <script src="wordlist.js"></script>
   <script src="generator.js"></script>
   <script>
     (function () {
       var $ = function (id) { return document.getElementById(id); };
       var ids = ['upper', 'lower', 'digits', 'symbols', 'excludeAmbiguous'];
+      var memorable = false;
 
       function options() {
         var o = { length: Number($('length').value) };
         ids.forEach(function (id) { o[id] = $(id).checked; });
         return o;
+      }
+
+      function passphraseOptions() {
+        return {
+          words: Number($('words').value),
+          separator: $('separator').value,
+          capitalize: $('capitalize').checked,
+          number: $('number').checked,
+        };
+      }
+
+      function setMode(isMemorable) {
+        memorable = isMemorable;
+        $('modeRandom').setAttribute('aria-pressed', String(!isMemorable));
+        $('modeMemorable').setAttribute('aria-pressed', String(isMemorable));
+        $('randomOptions').hidden = isMemorable;
+        $('memorableOptions').hidden = !isMemorable;
+        update();
       }
 
       function label(bits) {
@@ -89,10 +141,18 @@
 
       function update() {
         $('lengthValue').textContent = $('length').value;
+        $('wordsValue').textContent = $('words').value;
         try {
-          var o = options();
-          $('password').value = PasswordGenerator.generate(o);
-          var bits = PasswordGenerator.entropyBits(o);
+          var bits;
+          if (memorable) {
+            var p = passphraseOptions();
+            $('password').value = PasswordGenerator.generatePassphrase(p);
+            bits = PasswordGenerator.passphraseEntropyBits(p);
+          } else {
+            var o = options();
+            $('password').value = PasswordGenerator.generate(o);
+            bits = PasswordGenerator.entropyBits(o);
+          }
           $('strength').textContent = label(bits) + ' · ~' + bits + ' bits of entropy';
           $('error').textContent = '';
         } catch (e) {
@@ -105,6 +165,10 @@
       $('generate').addEventListener('click', update);
       $('length').addEventListener('input', update);
       ids.forEach(function (id) { $(id).addEventListener('change', update); });
+      $('words').addEventListener('input', update);
+      ['separator', 'capitalize', 'number'].forEach(function (id) { $(id).addEventListener('change', update); });
+      $('modeRandom').addEventListener('click', function () { setMode(false); });
+      $('modeMemorable').addEventListener('click', function () { setMode(true); });
 
       $('copy').addEventListener('click', function () {
         var value = $('password').value;

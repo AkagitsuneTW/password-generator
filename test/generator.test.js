@@ -36,3 +36,39 @@ test('rejects bad input', () => {
   assert.throws(() => generate({ length: 2 }), RangeError);
   assert.throws(() => generate({ upper: false, lower: false, digits: false, symbols: false }));
 });
+
+const { generatePassphrase, passphraseEntropyBits } = require('../public/generator');
+const WORDS = require('../public/wordlist');
+
+test('word list has unique lowercase words', () => {
+  assert.ok(WORDS.length >= 2000);
+  assert.strictEqual(new Set(WORDS).size, WORDS.length);
+  for (const w of WORDS) assert.match(w, /^[a-z]{3,8}$/);
+});
+
+test('passphrase defaults: 5 capitalized words, one digit, dash separated', () => {
+  for (let i = 0; i < 100; i++) {
+    const parts = generatePassphrase().split('-');
+    assert.strictEqual(parts.length, 5);
+    for (const p of parts) assert.match(p, /^[A-Z][a-z]+\d?$/);
+    assert.strictEqual(parts.join('').replace(/\D/g, '').length, 1);
+    for (const p of parts) assert.ok(WORDS.includes(p.replace(/\d/, '').toLowerCase()));
+  }
+});
+
+test('passphrase options', () => {
+  const pw = generatePassphrase({ words: 7, separator: ' ', capitalize: false, number: false });
+  const parts = pw.split(' ');
+  assert.strictEqual(parts.length, 7);
+  for (const p of parts) assert.ok(WORDS.includes(p));
+});
+
+test('passphrase entropy grows with words', () => {
+  assert.ok(passphraseEntropyBits({ words: 6 }) > passphraseEntropyBits({ words: 5 }));
+  assert.ok(passphraseEntropyBits({ words: 5, number: false }) >= 55);
+});
+
+test('passphrase rejects bad input', () => {
+  assert.throws(() => generatePassphrase({ words: 2 }), RangeError);
+  assert.throws(() => generatePassphrase({ separator: '--' }));
+});
