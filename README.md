@@ -75,7 +75,7 @@ passgen -w 6 -s .          # 6 words separated by dots
 
 ## Project Structure
 
-```
+```plaintext
 bin/passgen.js        CLI entry point
 public/index.html     Browser page
 public/generator.js   Shared generator logic (used by both the page and the CLI)
