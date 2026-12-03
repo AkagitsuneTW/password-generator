@@ -185,7 +185,39 @@
     return Math.floor(bits);
   }
 
+  // ---- Strength helpers (shared by the page and the terminal UI) --------
+
+  var LEVELS = [
+    { min: 0, label: 'Weak' },
+    { min: 50, label: 'Fair' },
+    { min: 80, label: 'Strong' },
+    { min: 110, label: 'Very strong' },
+  ];
+
+  // Returns { level: 0-3, label } for an entropy estimate in bits.
+  function strength(bits) {
+    var level = 0;
+    for (var i = 0; i < LEVELS.length; i++) if (bits >= LEVELS[i].min) level = i;
+    return { level: level, label: LEVELS[level].label };
+  }
+
+  // Average time to guess at 10 billion guesses per second (a fast offline attack).
+  function crackTime(bits) {
+    var seconds = Math.pow(2, bits - 1) / 1e10;
+    if (seconds < 1) return 'less than a second';
+    if (seconds / 31557600 >= 1e6) return 'millions of years+';
+    var units = [['year', 31557600], ['day', 86400], ['hour', 3600], ['minute', 60], ['second', 1]];
+    for (var i = 0; i < units.length; i++) {
+      if (seconds >= units[i][1]) {
+        var n = Math.round(seconds / units[i][1]);
+        return n.toLocaleString('en-US') + ' ' + units[i][0] + (n === 1 ? '' : 's');
+      }
+    }
+  }
+
   var api = {
+    strength: strength,
+    crackTime: crackTime,
     generate: generate,
     entropyBits: entropyBits,
     maxSymbolCount: maxSymbolCount,

@@ -5,13 +5,15 @@ A simple, local password generator with a browser page and a command-line tool (
 ## Features
 
 - Browser page (HTML + JavaScript, no dependencies) that works offline
-- `passgen` command for the terminal, installable with npm
+- `passgen` command for the terminal, installable with npm, with an interactive terminal UI (`passgen -i`)
 - **Random** mode: configurable length (4–256) and character sets: uppercase, lowercase, digits, symbols
+- Choose exactly how many symbols to use, or leave it on Auto
 - Option to exclude look-alike characters (`I l 1 O 0 o`)
 - **Memorable** mode: passphrases of random common words, e.g. `Maple-River-Quiet7-Lantern-Orbit`, with options for word count, separator, capitalization and a digit
 - Every selected character set is guaranteed to appear at least once
 - Cryptographically secure randomness (`crypto.getRandomValues`) with no modulo bias
-- Strength estimate in bits of entropy
+- Strength meter with bits of entropy and estimated time to crack
+- One-key copy to the clipboard
 - Zero npm dependencies
 
 ## Requirements
@@ -43,6 +45,26 @@ passgen
 
 Opens the generator page in your default browser. You can also open `public/index.html` directly. Use the **Random / Memorable** switch at the top to pick the password type.
 
+### Interactive terminal UI
+
+```bash
+passgen -i
+```
+
+A full-screen terminal UI with the same options as the page. The password regenerates as you change options.
+
+| Key | Action |
+| --- | --- |
+| `↑` `↓` (or `k` `j`) | Move between options |
+| `←` `→` (or `h` `l`) | Change the selected option |
+| `space` | Toggle the selected option |
+| `enter` or `r` | New password |
+| `c` | Copy the password to the clipboard |
+| `tab` | Switch between Random and Memorable |
+| `q` or `esc` | Quit |
+
+Command-line options set the starting values, e.g. `passgen -i -m -w 6`. The UI uses the terminal's alternate screen, so passwords don't stay in your scrollback after you quit. Set `NO_COLOR=1` to turn off colors.
+
 ### Command line
 
 ```bash
@@ -68,7 +90,8 @@ passgen -w 6 -s .          # 6 words separated by dots
 | `--no-capitalize` | Keep words lowercase |
 | `--no-number` | Do not add a digit |
 | `-n, --count <n>` | Number of passwords to print (default 1) |
-| `-c, --copy` | Copy the first password to the clipboard (macOS) |
+| `-i, --interactive` | Open the interactive terminal UI |
+| `-c, --copy` | Copy the first password to the clipboard |
 | `-o, --open` | Open the browser page |
 | `-v, --version` | Show version |
 | `-h, --help` | Show help |
@@ -77,6 +100,8 @@ passgen -w 6 -s .          # 6 words separated by dots
 
 ```plaintext
 bin/passgen.js        CLI entry point
+bin/tui.js            Interactive terminal UI
+bin/clipboard.js      Clipboard helper (pbcopy, wl-copy, xclip, xsel or clip)
 public/index.html     Browser page
 public/generator.js   Shared generator logic (used by both the page and the CLI)
 public/wordlist.js    Word list for memorable passphrases

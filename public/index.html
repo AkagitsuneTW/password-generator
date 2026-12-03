@@ -164,27 +164,7 @@
         update();
       }
 
-      var LEVELS = [
-        { min: 0, label: 'Weak', color: '#ff3b30' },
-        { min: 50, label: 'Fair', color: '#ff9500' },
-        { min: 80, label: 'Strong', color: '#34c759' },
-        { min: 110, label: 'Very strong', color: '#248a3d' },
-      ];
-
-      // Average time to guess at 10 billion guesses per second (a fast offline attack).
-      function crackTime(bits) {
-        var seconds = Math.pow(2, bits - 1) / 1e10;
-        var units = [['year', 31557600], ['day', 86400], ['hour', 3600], ['minute', 60], ['second', 1]];
-        if (seconds < 1) return 'less than a second';
-        var years = seconds / 31557600;
-        if (years >= 1e6) return 'millions of years+';
-        for (var i = 0; i < units.length; i++) {
-          if (seconds >= units[i][1]) {
-            var n = Math.round(seconds / units[i][1]);
-            return n.toLocaleString('en-US') + ' ' + units[i][0] + (n === 1 ? '' : 's');
-          }
-        }
-      }
+      var COLORS = ['#ff3b30', '#ff9500', '#34c759', '#248a3d'];
 
       function showStrength(bits) {
         var segments = $('meter').children;
@@ -195,15 +175,14 @@
           $('crackTime').textContent = '';
           return;
         }
-        var level = 0;
-        for (var i = 0; i < LEVELS.length; i++) if (bits >= LEVELS[i].min) level = i;
+        var s = PasswordGenerator.strength(bits);
         for (var j = 0; j < segments.length; j++) {
-          segments[j].style.background = j <= level ? LEVELS[level].color : '';
+          segments[j].style.background = j <= s.level ? COLORS[s.level] : '';
         }
-        $('strengthLabel').textContent = LEVELS[level].label;
-        $('strengthLabel').style.color = LEVELS[level].color;
+        $('strengthLabel').textContent = s.label;
+        $('strengthLabel').style.color = COLORS[s.level];
         $('strengthBits').textContent = '· ~' + bits + ' bits';
-        $('crackTime').textContent = 'Time to crack: ' + crackTime(bits);
+        $('crackTime').textContent = 'Time to crack: ' + PasswordGenerator.crackTime(bits);
       }
 
       function update() {
