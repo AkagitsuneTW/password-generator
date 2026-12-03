@@ -40,7 +40,9 @@
     label { display: flex; align-items: center; gap: 8px; margin: 10px 0; font-size: 14px; }
     .row { display: flex; justify-content: space-between; align-items: center; }
     input[type=range] { flex: 1; }
-    #lengthValue { font-variant-numeric: tabular-nums; width: 3ch; text-align: right; }
+    #lengthValue, #wordsValue { font-variant-numeric: tabular-nums; width: 3ch; text-align: right; }
+    #symbolCountValue { font-variant-numeric: tabular-nums; width: 4ch; text-align: right; }
+    .sub-option { margin-left: 26px; }
     .error { color: #ff3b30; font-size: 13px; min-height: 1em; }
     .modes { display: flex; gap: 4px; padding: 4px; margin: 0 0 16px; border-radius: 12px; background: var(--bg); border: 1px solid var(--border); }
     .modes button { flex: 1; background: transparent; color: var(--muted); padding: 8px; }
@@ -81,6 +83,10 @@
       <label><input type="checkbox" id="lower" checked> Lowercase (a–z)</label>
       <label><input type="checkbox" id="digits" checked> Digits (0–9)</label>
       <label><input type="checkbox" id="symbols" checked> Symbols (!@#$…)</label>
+      <label class="sub-option" id="symbolCountRow">How many
+        <input id="symbolCount" type="range" min="0" max="13" value="0" aria-describedby="symbolCountValue">
+        <span id="symbolCountValue">Auto</span>
+      </label>
       <label><input type="checkbox" id="excludeAmbiguous"> Exclude look-alikes (I l 1 O 0 o)</label>
     </section>
 
@@ -121,7 +127,23 @@
       function options() {
         var o = { length: Number($('length').value) };
         ids.forEach(function (id) { o[id] = $(id).checked; });
+        if (!$('symbolCountRow').hidden && Number($('symbolCount').value) > 0) o.symbolCount = Number($('symbolCount').value);
         return o;
+      }
+
+      // Keep the symbol slider's range valid for the current length and character sets.
+      // Position 0 means "Auto" (symbols mixed in at random).
+      function syncSymbolSlider() {
+        var slider = $('symbolCount');
+        var others = ['upper', 'lower', 'digits'].some(function (id) { return $(id).checked; });
+        // Only symbols selected means every character is a symbol, so a count makes no sense.
+        $('symbolCountRow').hidden = !($('symbols').checked && others);
+        var o = { length: Number($('length').value) };
+        ids.forEach(function (id) { o[id] = $(id).checked; });
+        var max = Math.max(1, PasswordGenerator.maxSymbolCount(o));
+        slider.max = String(max);
+        if (Number(slider.value) > max) slider.value = String(max);
+        $('symbolCountValue').textContent = Number(slider.value) === 0 ? 'Auto' : slider.value;
       }
 
       function passphraseOptions() {
@@ -186,6 +208,7 @@
 
       function update() {
         $('lengthValue').textContent = $('length').value;
+        syncSymbolSlider();
         $('wordsValue').textContent = $('words').value;
         try {
           var bits;
@@ -211,6 +234,7 @@
       $('length').addEventListener('input', update);
       ids.forEach(function (id) { $(id).addEventListener('change', update); });
       $('words').addEventListener('input', update);
+      $('symbolCount').addEventListener('input', update);
       ['separator', 'capitalize', 'number'].forEach(function (id) { $(id).addEventListener('change', update); });
       $('modeRandom').addEventListener('click', function () { setMode(false); });
       $('modeMemorable').addEventListener('click', function () { setMode(true); });

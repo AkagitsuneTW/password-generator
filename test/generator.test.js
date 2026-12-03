@@ -72,3 +72,35 @@ test('passphrase rejects bad input', () => {
   assert.throws(() => generatePassphrase({ words: 2 }), RangeError);
   assert.throws(() => generatePassphrase({ separator: '--' }));
 });
+
+const { entropyBits, maxSymbolCount } = require('../public/generator');
+const countSymbols = (pw) => [...pw].filter((c) => CHARSETS.symbols.includes(c)).length;
+
+test('symbolCount gives exactly that many symbols', () => {
+  for (const k of [1, 3, 8, 13]) {
+    for (let i = 0; i < 50; i++) {
+      const pw = generate({ length: 16, symbolCount: k });
+      assert.strictEqual(pw.length, 16);
+      assert.strictEqual(countSymbols(pw), k, `${pw} should have ${k} symbols`);
+      assert.match(pw, /[a-z]/);
+      assert.match(pw, /[A-Z]/);
+      assert.match(pw, /[0-9]/);
+    }
+  }
+});
+
+test('symbolCount limits', () => {
+  assert.strictEqual(maxSymbolCount({ length: 16 }), 13);
+  assert.strictEqual(maxSymbolCount({ length: 16, upper: false, lower: false, digits: false }), 16);
+  assert.throws(() => generate({ length: 16, symbolCount: 0 }), RangeError);
+  assert.throws(() => generate({ length: 16, symbolCount: 14 }), RangeError);
+  assert.throws(() => generate({ length: 16, symbols: false, symbolCount: 2 }));
+  assert.strictEqual(countSymbols(generate({ length: 8, upper: false, lower: false, digits: false, symbolCount: 8 })), 8);
+});
+
+test('fixed symbol count entropy is below the random mix and grows with length', () => {
+  const random = entropyBits({ length: 16 });
+  const fixed = entropyBits({ length: 16, symbolCount: 2 });
+  assert.ok(fixed > 80 && fixed < random, `${fixed} vs ${random}`);
+  assert.ok(entropyBits({ length: 20, symbolCount: 2 }) > fixed);
+});
