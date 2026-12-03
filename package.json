@@ -1,0 +1,21 @@
+{
+  "name": "password-generator",
+  "version": "1.0.0",
+  "description": "A local, offline password generator with a browser page and a CLI.",
+  "private": true,
+  "bin": {
+    "passgen": "bin/passgen.js"
+  },
+  "files": [
+    "bin",
+    "public"
+  ],
+  "scripts": {
+    "start": "node bin/passgen.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=19"
+  },
+  "license": "MIT"
+}
