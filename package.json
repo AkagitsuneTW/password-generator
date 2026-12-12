@@ -12,7 +12,8 @@
   ],
   "scripts": {
     "start": "node bin/passgen.js",
-    "test": "node --test"
+    "test": "node --test",
+    "coverage": "node --test --experimental-test-coverage"
   },
   "engines": {
     "node": ">=19"
