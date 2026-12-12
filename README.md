@@ -111,8 +111,18 @@ test/                 Unit tests
 ## Development
 
 ```bash
-npm test
+npm test               # run the unit tests
+npm run coverage       # run the tests and print a coverage report
 ```
+
+Coverage uses Node's built-in test coverage (`--experimental-test-coverage`), so no extra dependencies are needed.
+
+Notes:
+
+- The report covers the code in `public/` that the tests load; the CLI files in `bin/` have no tests yet.
+- `npm run coverage` needs Node.js 20.1 or later. The rest of the project still runs on Node.js 19, but that version cannot combine the coverage flag with `node --test`.
+- The coverage flag is still marked experimental by Node.js, so the report format and behavior may change in future versions.
+- It has only been tried on Node.js 24; older versions have not been tested.
 
 ## How strong are memorable passwords?
 
