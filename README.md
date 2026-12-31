@@ -147,6 +147,10 @@ The word list has about 2,300 words, so each random word adds about 11 bits of e
 
 This tool is designed to work fully offline. The page's Content Security Policy blocks all network connections. Generated passwords exist only in memory and on your screen; they are never logged, saved, or sent over the network.
 
+## [**Contributors**](https://github.com/AkagitsuneTW/password-generator/graphs/contributors)
+
+- **OpenAI Codex** helped implement and test custom symbol selection and update the README.
+
 ## License
 
 MIT
