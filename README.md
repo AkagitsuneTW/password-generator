@@ -1,6 +1,7 @@
 # Password Generator
 
 [![GitHub stars](https://img.shields.io/github/stars/AkagitsuneTW/password-generator)](https://github.com/AkagitsuneTW/password-generator/stargazers)
+[![Latest release](https://img.shields.io/github/v/release/AkagitsuneTW/password-generator)](https://github.com/AkagitsuneTW/password-generator/releases/latest)
 [![Last commit](https://img.shields.io/github/last-commit/AkagitsuneTW/password-generator/main)](https://github.com/AkagitsuneTW/password-generator/commits/main/)
 [![MIT license](https://img.shields.io/badge/license-MIT-blue)](#license)
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black)
