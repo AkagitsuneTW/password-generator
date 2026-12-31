@@ -1,5 +1,13 @@
 # Password Generator
 
+[![GitHub stars](https://img.shields.io/github/stars/AkagitsuneTW/password-generator)](https://github.com/AkagitsuneTW/password-generator/stargazers)
+[![Last commit](https://img.shields.io/github/last-commit/AkagitsuneTW/password-generator/main)](https://github.com/AkagitsuneTW/password-generator/commits/main/)
+[![MIT license](https://img.shields.io/badge/license-MIT-blue)](#license)
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black)
+![HTML5](https://img.shields.io/badge/HTML5-E34F26?logo=html5&logoColor=white)
+![CSS](https://img.shields.io/badge/CSS-663399?logo=css&logoColor=white)
+[![Node.js 19+](https://img.shields.io/badge/Node.js-19%2B-339933?logo=nodedotjs&logoColor=white)](#requirements)
+
 A simple, local password generator with a browser page and a command-line tool (`passgen`). Everything runs on your own machine. No network requests, no accounts, and no passwords are stored or sent anywhere.
 
 ## Features
