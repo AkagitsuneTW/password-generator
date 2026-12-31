@@ -16,6 +16,7 @@ A simple, local password generator with a browser page and a command-line tool (
 - `passgen` command for the terminal, installable with npm, with an interactive terminal UI (`passgen -i`)
 - **Random** mode: configurable length (4–256) and character sets: uppercase, lowercase, digits, symbols
 - Choose exactly how many symbols to use, or leave it on Auto
+- Choose which symbols to use by entering the punctuation you want in **Allowed symbols**
 - Option to exclude look-alike characters (`I l 1 O 0 o`)
 - **Memorable** mode: passphrases of random common words, e.g. `Maple-River-Quiet7-Lantern-Orbit`, with options for word count, separator, capitalization and a digit
 - Every selected character set is guaranteed to appear at least once
@@ -66,12 +67,15 @@ A full-screen terminal UI with the same options as the page. The password regene
 | `↑` `↓` (or `k` `j`) | Move between options |
 | `←` `→` (or `h` `l`) | Change the selected option |
 | `space` | Toggle the selected option |
-| `enter` or `r` | New password |
+| `enter` | Edit **Allowed symbols** when selected, or generate a new password |
+| `r` | New password |
 | `c` | Copy the password to the clipboard |
 | `tab` | Switch between Random and Memorable |
 | `q` or `esc` | Quit |
 
 Command-line options set the starting values, e.g. `passgen -i -m -w 6`. The UI uses the terminal's alternate screen, so passwords don't stay in your scrollback after you quit. Set `NO_COLOR=1` to turn off colors.
+
+When editing **Allowed symbols**, use `Ctrl+U` to clear the field, `enter` to save, or `esc` to cancel. Use ASCII punctuation such as `!@-`. Repeated symbols count once. To generate without symbols, turn off **Symbols**.
 
 ### Command line
 
@@ -79,6 +83,7 @@ Command-line options set the starting values, e.g. `passgen -i -m -w 6`. The UI 
 passgen -l 20              # one 20-character password
 passgen -n 5               # five passwords
 passgen --no-symbols -x    # letters and digits only, no look-alikes
+passgen --symbols '!@-'    # allow only !, @, and - as symbols
 passgen -l 24 -c           # generate and copy to clipboard (macOS)
 passgen -m                 # memorable passphrase, e.g. Paint-Thrive-Install-Onyx-Jazz7
 passgen -w 6 -s .          # 6 words separated by dots
@@ -91,6 +96,7 @@ passgen -w 6 -s .          # 6 words separated by dots
 | `--no-lower` | Exclude lowercase letters |
 | `--no-digits` | Exclude digits |
 | `--no-symbols` | Exclude symbols |
+| `--symbols <chars>` | Choose the allowed ASCII punctuation characters |
 | `-x, --exclude-ambiguous` | Exclude look-alike characters |
 | `-m, --memorable` | Generate a passphrase of random words |
 | `-w, --words <n>` | Number of words (3–12, default 5) |

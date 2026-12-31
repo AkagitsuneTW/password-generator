@@ -76,6 +76,26 @@ test('passphrase rejects bad input', () => {
 const { entropyBits, maxSymbolCount } = require('../public/generator');
 const countSymbols = (pw) => [...pw].filter((c) => CHARSETS.symbols.includes(c)).length;
 
+test('custom symbols replace the default pool and respect the exact count', () => {
+  const opts = { length: 8, upper: false, lower: false, symbolChars: '!|', symbolCount: 3 };
+  const pw = generate(opts);
+  assert.match(pw, /^[0-9!|]{8}$/);
+  assert.strictEqual([...pw].filter((c) => '!|'.includes(c)).length, 3);
+  assert.strictEqual(generate({ ...opts, digits: false, symbolChars: '|', symbolCount: 8 }), '||||||||');
+});
+
+test('custom symbol duplicates do not change the entropy estimate', () => {
+  const opts = { length: 8, upper: false, lower: false, digits: false };
+  assert.strictEqual(entropyBits({ ...opts, symbolChars: '!|!|' }), 8);
+});
+
+test('custom symbols must be nonempty ASCII punctuation when enabled', () => {
+  for (const symbolChars of ['', 'A!', '!1', '! ', '!\n', '！']) {
+    assert.throws(() => generate({ symbolChars }), /ASCII punctuation/);
+  }
+  assert.match(generate({ symbols: false, symbolChars: '' }), /^[A-Za-z0-9]{16}$/);
+});
+
 test('symbolCount gives exactly that many symbols', () => {
   for (const k of [1, 3, 8, 13]) {
     for (let i = 0; i < 50; i++) {

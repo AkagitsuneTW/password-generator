@@ -3,7 +3,7 @@
 
 const path = require('path');
 const { spawn } = require('child_process');
-const { generate, entropyBits, generatePassphrase, passphraseEntropyBits } = require('../public/generator');
+const { generate, entropyBits, generatePassphrase, passphraseEntropyBits, normalizeSymbolChars } = require('../public/generator');
 const { copyToClipboard } = require('./clipboard');
 const pkg = require('../package.json');
 
@@ -20,6 +20,7 @@ Random password options:
       --no-lower           Exclude lowercase letters
       --no-digits          Exclude digits
       --no-symbols         Exclude symbols
+      --symbols <chars>    Choose which ASCII punctuation characters to use
   -x, --exclude-ambiguous  Exclude look-alike characters (I l 1 O 0 o)
 
 Memorable password options:
@@ -61,6 +62,12 @@ function parseArgs(argv) {
       case '--no-lower': opts.lower = false; break;
       case '--no-digits': opts.digits = false; break;
       case '--no-symbols': opts.symbols = false; break;
+      case '--symbols': {
+        const chars = next();
+        try { opts.symbolChars = normalizeSymbolChars(chars); }
+        catch (e) { fail(e.message); }
+        break;
+      }
       case '-x': case '--exclude-ambiguous': opts.excludeAmbiguous = true; break;
       case '-m': case '--memorable': flags.memorable = true; break;
       case '-w': case '--words': phrase.words = Number(next()); flags.memorable = true; break;
