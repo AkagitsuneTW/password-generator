@@ -35,11 +35,20 @@
     return x % max;
   }
 
+  function normalizeSymbolChars(chars) {
+    if (chars == null) return CHARSETS.symbols;
+    // Printable ASCII punctuation, excluding spaces, letters, and digits.
+    if (typeof chars !== 'string' || !chars || /[^\x21-\x2f\x3a-\x40\x5b-\x60\x7b-\x7e]/.test(chars)) {
+      throw new Error('Enter at least one ASCII punctuation character for symbols.');
+    }
+    return Array.from(new Set(chars)).join('');
+  }
+
   function selectedSets(opts) {
     var sets = {};
     ['lower', 'upper', 'digits', 'symbols'].forEach(function (name) {
       if (opts[name] === false) return;
-      var chars = CHARSETS[name];
+      var chars = name === 'symbols' ? normalizeSymbolChars(opts.symbolChars) : CHARSETS[name];
       if (opts.excludeAmbiguous) {
         chars = chars.split('').filter(function (ch) { return AMBIGUOUS.indexOf(ch) === -1; }).join('');
       }
@@ -77,7 +86,7 @@
   function maxSymbolCount(options) {
     var opts = options || {};
     var length = opts.length == null ? 16 : Number(opts.length);
-    var others = Object.keys(selectedSets(opts)).filter(function (n) { return n !== 'symbols'; }).length;
+    var others = Object.keys(CHARSETS).filter(function (n) { return n !== 'symbols' && opts[n] !== false; }).length;
     return others === 0 ? length : length - others;
   }
 
@@ -221,6 +230,7 @@
     generate: generate,
     entropyBits: entropyBits,
     maxSymbolCount: maxSymbolCount,
+    normalizeSymbolChars: normalizeSymbolChars,
     generatePassphrase: generatePassphrase,
     passphraseEntropyBits: passphraseEntropyBits,
     CHARSETS: CHARSETS,

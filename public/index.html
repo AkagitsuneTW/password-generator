@@ -42,6 +42,11 @@
     input[type=range] { flex: 1; }
     #lengthValue, #wordsValue { font-variant-numeric: tabular-nums; width: 3ch; text-align: right; }
     #symbolCountValue { font-variant-numeric: tabular-nums; width: 4ch; text-align: right; }
+    #symbolChars {
+      flex: 1; min-width: 0; padding: 4px 8px; border-radius: 8px;
+      font: 14px ui-monospace, Menlo, monospace;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text);
+    }
     .sub-option { margin-left: 26px; }
     .error { color: #ff3b30; font-size: 13px; min-height: 1em; }
     .modes { display: flex; gap: 4px; padding: 4px; margin: 0 0 16px; border-radius: 12px; background: var(--bg); border: 1px solid var(--border); }
@@ -82,7 +87,10 @@
       <label><input type="checkbox" id="upper" checked> Uppercase (A–Z)</label>
       <label><input type="checkbox" id="lower" checked> Lowercase (a–z)</label>
       <label><input type="checkbox" id="digits" checked> Digits (0–9)</label>
-      <label><input type="checkbox" id="symbols" checked> Symbols (!@#$…)</label>
+      <label><input type="checkbox" id="symbols" checked> Symbols</label>
+      <label class="sub-option" id="symbolCharsRow">Allowed symbols
+        <input id="symbolChars" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </label>
       <label class="sub-option" id="symbolCountRow">How many
         <input id="symbolCount" type="range" min="0" max="13" value="0" aria-describedby="symbolCountValue">
         <span id="symbolCountValue">Auto</span>
@@ -109,7 +117,7 @@
       <label><input type="checkbox" id="number" checked> Add a number</label>
     </section>
 
-    <p class="error" id="error"></p>
+    <p class="error" id="error" role="status"></p>
     <div class="row">
       <span></span>
       <button id="generate">Generate</button>
@@ -127,6 +135,7 @@
       function options() {
         var o = { length: Number($('length').value) };
         ids.forEach(function (id) { o[id] = $(id).checked; });
+        if (o.symbols) o.symbolChars = $('symbolChars').value;
         if (!$('symbolCountRow').hidden && Number($('symbolCount').value) > 0) o.symbolCount = Number($('symbolCount').value);
         return o;
       }
@@ -187,6 +196,7 @@
 
       function update() {
         $('lengthValue').textContent = $('length').value;
+        $('symbolCharsRow').hidden = !$('symbols').checked;
         syncSymbolSlider();
         $('wordsValue').textContent = $('words').value;
         try {
@@ -213,6 +223,8 @@
       $('length').addEventListener('input', update);
       ids.forEach(function (id) { $(id).addEventListener('change', update); });
       $('words').addEventListener('input', update);
+      $('symbolChars').value = PasswordGenerator.CHARSETS.symbols;
+      $('symbolChars').addEventListener('input', update);
       $('symbolCount').addEventListener('input', update);
       ['separator', 'capitalize', 'number'].forEach(function (id) { $(id).addEventListener('change', update); });
       $('modeRandom').addEventListener('click', function () { setMode(false); });

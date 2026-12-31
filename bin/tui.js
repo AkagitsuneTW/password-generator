@@ -40,6 +40,7 @@ function run(initial = {}) {
     lower: o.lower !== false,
     digits: o.digits !== false,
     symbols: o.symbols !== false,
+    symbolChars: G.normalizeSymbolChars(o.symbolChars),
     symbolCount: 0, // 0 = Auto
     excludeAmbiguous: !!o.excludeAmbiguous,
   };
@@ -61,6 +62,7 @@ function run(initial = {}) {
     statusColor: '32',
   };
   let statusTimer = null;
+  let symbolDraft = null;
 
   const otherSets = () => R.upper || R.lower || R.digits;
   const maxSymbols = () => G.maxSymbolCount(R);
@@ -82,7 +84,13 @@ function run(initial = {}) {
       bool('Uppercase (A-Z)', R, 'upper'),
       bool('Lowercase (a-z)', R, 'lower'),
       bool('Digits (0-9)', R, 'digits'),
-      bool('Symbols (!@#$...)', R, 'symbols'),
+      bool('Symbols', R, 'symbols'),
+      {
+        label: '  Allowed symbols',
+        show: () => symbolDraft === null ? R.symbolChars : `${symbolDraft}▏`,
+        edit: () => { symbolDraft = R.symbolChars; },
+        visible: () => R.symbols,
+      },
       Object.assign(
         num('  How many symbols', () => R.symbolCount,
           (v) => { R.symbolCount = clamp(v, 0, maxSymbols()); },
@@ -173,8 +181,14 @@ function run(initial = {}) {
     else if (state.status) out.push(`  ${sgr(state.statusColor, state.status)}`);
     else out.push('');
     out.push('');
-    out.push(dim('  ↑↓ move   ←→ change   space toggle   enter/r new password'));
-    out.push(dim('  c copy   tab switch Random/Memorable   q quit'));
+    if (symbolDraft !== null) {
+      out.push(dim('  Type or paste symbols   backspace delete   Ctrl+U clear'));
+      out.push(dim('  enter save   esc cancel'));
+    } else {
+      const enter = list[state.cursor].edit ? 'enter edit symbols' : 'enter new password';
+      out.push(dim(`  ↑↓ move   ←→ change   space toggle   ${enter}`));
+      out.push(dim('  r regenerate   c copy   tab switch mode   q quit'));
+    }
 
     stdout.write('\x1b[H\x1b[2J' + out.join('\n'));
   }
@@ -198,8 +212,32 @@ function run(initial = {}) {
     render();
   }
 
+  function editSymbols(str, key) {
+    if (key.name === 'escape') {
+      symbolDraft = null;
+    } else if (key.name === 'return' || key.name === 'enter') {
+      try {
+        R.symbolChars = G.normalizeSymbolChars(symbolDraft);
+        symbolDraft = null;
+        regenerate();
+        setStatus('Allowed symbols updated', '32');
+      } catch (e) {
+        setStatus(e.message, '31');
+      }
+    } else if (key.name === 'backspace') {
+      symbolDraft = symbolDraft.slice(0, -1);
+    } else if (key.ctrl && key.name === 'u') {
+      symbolDraft = '';
+    } else if (!key.ctrl && !key.meta && str && /^[\x20-\x7e]+$/.test(str)) {
+      symbolDraft += str;
+    }
+    render();
+  }
+
   function onKey(str, key = {}) {
-    if ((key.ctrl && key.name === 'c') || key.name === 'q' || key.name === 'escape') return quit();
+    if (key.ctrl && key.name === 'c') return quit();
+    if (symbolDraft !== null) return editSymbols(str, key);
+    if (key.name === 'q' || key.name === 'escape') return quit();
     const list = fields();
     const field = list[state.cursor];
     switch (key.name) {
@@ -208,13 +246,17 @@ function run(initial = {}) {
       case 'down': case 'j':
         state.cursor = (state.cursor + 1) % list.length; break;
       case 'left': case 'h':
-        field.change(-1); regenerate(); break;
+        if (field.change) { field.change(-1); regenerate(); }
+        break;
       case 'right': case 'l':
-        field.change(1); regenerate(); break;
       case 'space':
-        field.change(1); regenerate(); break;
-      case 'return': case 'enter': case 'r':
-        regenerate(); break;
+        if (field.change) { field.change(1); regenerate(); }
+        break;
+      case 'return': case 'enter':
+        if (field.edit) field.edit();
+        else regenerate();
+        break;
+      case 'r': regenerate(); break;
       case 'c':
         copy(); return;
       case 'tab':
